@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title></title>
+	</head>
+	<body>
+	</body>
+</html><!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>临时聊天室 - 快速通信平台</title>
+  <!-- 外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0066cc',
+            secondary: '#00aaff',
+            dark: '#1a1a2e',
+            light: '#f5f5f7',
+            accent: '#7b2cbf'
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- 自定义样式 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .glass {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .glass-dark {
+        background: rgba(26, 26, 46, 0.7);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .scrollbar-hide::-webkit-scrollbar { display: none; }
+      .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+      .message-bubble-in::before {
+        content: '';
+        position: absolute;
+        left: -10px;
+        top: 15px;
+        border-width: 10px 10px 0 0;
+        border-style: solid;
+        border-color: rgba(255, 255, 255, 0.1) transparent transparent transparent;
+      }
+      .message-bubble-out::before {
+        content: '';
+        position: absolute;
+        right: -10px;
+        top: 15px;
+        border-width: 0 10px 10px 0;
+        border-style: solid;
+        border-color: transparent transparent transparent rgba(0, 102, 204, 0.8) transparent transparent;
+      }
+      .file-progress {
+        height: 4px;
+        background: linear-gradient(90deg, #0066cc var(--progress), #e5e7eb var(--progress));
+        transition: --progress 0.3s ease;
+      }
+      :root { --progress: 0%; }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-dark to-gray-900 min-h-screen text-light">
+  <!-- 主容器 -->
+  <div class="container mx-auto px-4 py-8 max-w-6xl">
+    <!-- 登录/房间选择页面 -->
+    <div id="login-page" class="flex flex-col items-center justify-center min-h-[80vh] transition-opacity duration-500">
+      <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">临时聊天室</h1>
+        <p class="text-xl text-gray-300">无需注册，输入数字即可快速聊天</p>
+      </div>
+      
+      <div class="w-full max-w-md glass rounded-2xl p-8 shadow-xl">
+        <div class="mb-6">
+          <label for="room-id" class="block text-sm font-medium text-gray-300 mb-2">房间号码</label>
+          <div class="flex">
+            <input type="number" id="room-id" class="flex-1 bg-gray-800 border border-gray-700 rounded-l-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary" placeholder="输入任意数字作为房间标识">
+            <button id="join-room-btn" class="bg-primary hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-r-lg transition-all duration-300 flex items-center justify-center">
+              <span>加入</span>
+              <i class="fa fa-arrow-right ml-2"></i>
+            </button>
+          </div>
+        </div>
+        
+        <div class="text-center text-gray-400 text-sm">
+          <p>输入相同数字的用户将进入同一聊天室</p>
+          <p class="mt-2">关闭页面后聊天记录不保留，保护隐私</p>
+        </div>
+      </div>
+      
+      <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-2xl">
+        <div class="glass rounded-xl p-6 text-center transform transition-transform hover:scale-105">
+          <div class="w-16 h-16 bg-blue-900/50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fa fa-comments text-2xl text-primary"></i>
+          </div>
+          <h3 class="text-xl font-semibold mb-2">多媒体聊天</h3>
+          <p class="text-gray-400 text-sm">支持文本、图片、文件和视频消息</p>
+        </div>
+        
+        <div class="glass rounded-xl p-6 text-center transform transition-transform hover:scale-105">
+          <div class="w-16 h-16 bg-purple-900/50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fa fa-shield text-2xl text-accent"></i>
+          </div>
+          <h3 class="text-xl font-semibold mb-2">隐私保护</h3>
+          <p class="text-gray-400 text-sm">无需注册登录，聊天记录不持久化</p>
+        </div>
+        
+        <div class="glass rounded-xl p-6 text-center transform transition-transform hover:scale-105">
+          <div class="w-16 h-16 bg-green-900/50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fa fa-cloud-upload text-2xl text-green-500"></i>
+          </div>
+          <h3 class="text-xl font-semibold mb-2">文件中转站</h3>
+          <p class="text-gray-400 text-sm">支持大文件快速传输和临时存储</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 聊天室页面 -->
+    <div id="chat-page" class="hidden h-[80vh] flex flex-col">
+      <!-- 顶部房间信息 -->
+      <div class="glass-dark rounded-t-2xl p-4 flex justify-between items-center">
+        <div class="flex items-center">
+          <button id="back-to-login" class="mr-4 text-gray-300 hover:text-white transition-colors">
+            <i class="fa fa-arrow-left"></i>
+          </button>
+          <div>
+            <h2 class="text-xl font-semibold">房间 <span id="current-room-id" class="text-primary"></span></h2>
+            <p class="text-sm text-gray-400">临时会话，关闭页面后记录不保留</p>
+          </div>
+        </div>
+        <div class="flex items-center">
+          <button id="copy-link-btn" class="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-full mr-2 transition-colors">
+            <i class="fa fa-link"></i>
+          </button>
+          <button id="video-call-btn" class="bg-green-600 hover:bg-green-700 text-white p-2 rounded-full mr-2 transition-colors">
+            <i class="fa fa-video-camera"></i>
+          </button>
+          <button id="room-info-btn" class="bg-gray-700 hover:bg-gray-600 text-white p-2 rounded-full transition-colors">
+            <i class="fa fa-info-circle"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- 消息区域 -->
+      <div id="messages-container" class="flex-1 glass-dark overflow-y-auto p-4 space-y-4 scrollbar-hide">
+        <!-- 消息将在这里动态添加 -->
+      </div>
+      
+      <!-- 输入区域 -->
+      <div class="glass-dark rounded-b-2xl p-4">
+        <div class="flex items-end">
+          <div class="flex-1 bg-gray-800 rounded-lg overflow-hidden">
+            <div id="message-input-container" class="flex items-center">
+              <input type="text" id="message-input" class="flex-1 bg-transparent border-none px-4 py-3 text-white focus:outline-none" placeholder="输入消息...">
+              <div class="flex items-center pr-2">
+                <label for="file-upload" class="cursor-pointer text-gray-400 hover:text-primary transition-colors p-2">
+                  <i class="fa fa-paperclip"></i>
+                  <input type="file" id="file-upload" class="hidden" multiple>
+                </label>
+                <button id="emoji-btn" class="text-gray-400 hover:text-primary transition-colors p-2">
+                  <i class="fa fa-smile-o"></i>
+                </button>
+              </div>
+            </div>
+            <div id="file-preview-container" class="hidden px-4 py-2 border-t border-gray-700">
+              <!-- 文件预览将在这里动态添加 -->
+            </div>
+          </div>
+          <button id="send-message-btn" class="bg-primary hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg ml-2 transition-all duration-300 flex items-center justify-center">
+            <i class="fa fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 视频通话模态框 -->
+    <div id="video-modal" class="fixed inset-0 bg-black bg-opacity-90 z-50 hidden flex-col">
+      <div class="flex justify-between items-center p-4">
+        <h3 class="text-xl font-semibold text-white">视频通话</h3>
+        <button id="close-video-modal" class="text-white hover:text-gray-300">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      
+      <div class="flex-1 flex flex-col md:flex-row p-4 gap-4">
+        <div class="md:w-2/3 bg-gray-800 rounded-lg overflow-hidden relative">
+          <video id="remote-video" class="w-full h-full object-cover" autoplay playsinline></video>
+          <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 rounded-lg p-2 text-sm">
+            <span id="remote-user-status">等待对方加入...</span>
+          </div>
+        </div>
+        
+        <div class="md:w-1/3 flex flex-col gap-4">
+          <div class="bg-gray-800 rounded-lg overflow-hidden aspect-video relative">
+            <video id="local-video" class="w-full h-full object-cover" autoplay playsinline muted></video>
+          </div>
+          
+          <div class="flex justify-center space-x-4">
+            <button id="toggle-mic-btn" class="bg-gray-700 hover:bg-gray-600 text-white w-12 h-12 rounded-full flex items-center justify-center">
+              <i class="fa fa-microphone"></i>
+            </button>
+            <button id="toggle-video-btn" class="bg-gray-700 hover:bg-gray-600 text-white w-12 h-12 rounded-full flex items-center justify-center">
+              <i class="fa fa-video-camera"></i>
+            </button>
+            <button id="end-call-btn" class="bg-red-600 hover:bg-red-700 text-white w-12 h-12 rounded-full flex items-center justify-center">
+              <i class="fa fa-phone"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let currentRoomId = null;
+    let userId = 'user_' + Math.random().toString(36).substr(2, 9);
+    let peerConnection = null;
+    let localStream = null;
+    let isMicOn = true;
+    let isVideoOn = true;
+    let pendingFiles = [];
+    let socket = null;
+    
+    // DOM元素
+    const loginPage = document.getElementById('login-page');
+    const chatPage = document.getElementById('chat-page');
+    const roomIdInput = document.getElementById('room-id');
+    const joinRoomBtn = document.getElementById('join-room-btn');
+    const backToLoginBtn = document.getElementById('back-to-login');
+    const currentRoomIdElement = document.getElementById('current-room-id');
+    const messagesContainer = document.getElementById('messages-container');
+    const messageInput = document.getElementById('message-input');
+    const sendMessageBtn = document.getElementById('send-message-btn');
+    const fileUpload = document.getElementById('file-upload');
+    const filePreviewContainer = document.getElementById('file-preview-container');
+    const videoCallBtn = document.getElementById('video-call-btn');
+    const videoModal = document.getElementById('video-modal');
+    const closeVideoModalBtn = document.getElementById('close-video-modal');
+    const localVideo = document.getElementById('local-video');
+    const remoteVideo = document.getElementById('remote-video');
+    const toggleMicBtn = document.getElementById('toggle-mic-btn');
+    const toggleVideoBtn = document.getElementById('toggle-video-btn');
+    const endCallBtn = document.getElementById('end-call-btn');
+    const remoteUserStatus = document.getElementById('remote-user-status');
+    
+    // 初始化
+    function init() {
+      // 连接到公共WebSocket服务器
+      connectToWebSocket();
+      
+      // 事件监听
+      joinRoomBtn.addEventListener('click', joinRoom);
+      backToLoginBtn.addEventListener('click', leaveRoom);
+      sendMessageBtn.addEventListener('click', sendMessage);
+      messageInput.addEventListener('keypress', e => e.key === 'Enter' && sendMessage());
+      fileUpload.addEventListener('change', handleFileSelect);
+      videoCallBtn.addEventListener('click', startVideoCall);
+      closeVideoModalBtn.addEventListener('click', endVideoCall);
+      toggleMicBtn.addEventListener('click', toggleMic);
+      toggleVideoBtn.addEventListener('click', toggleVideo);
+      endCallBtn.addEventListener('click', endVideoCall);
+      document.getElementById('copy-link-btn').addEventListener('click', copyRoomLink);
+      
+      // 检查URL参数中的房间号
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('room')) {
+        roomIdInput.value = urlParams.get('room');
+        joinRoomBtn.click();
+      }
+    }
+    
+    // 连接到WebSocket服务器
+    function connectToWebSocket() {
+      // 使用公共WebSocket服务（实际部署时应替换为自己的服务器）
+      socket = new WebSocket('wss://ws.peerjs.com/v1/chat');
+      
+      socket.onopen = () => {
+        showSystemMessage('已连接到服务器，可以开始聊天了');
+      };
+      
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.roomId === currentRoomId && data.sender !== userId) {
+            if (data.type === 'text' || data.type === 'image' || data.type === 'file') {
+              renderMessage(data, 'incoming');
+              scrollToBottom();
+            } else if (data.type === 'video_offer') {
+              handleVideoOffer(data);
+            } else if (data.type === 'video_answer') {
+              handleVideoAnswer(data);
+            } else if (data.type === 'ice_candidate') {
+              handleIceCandidate(data);
+            } else if (data.type === 'video_end') {
+              endVideoCall();
+            }
+          }
+        } catch (e) {
+          console.error('消息处理错误:', e);
+        }
+      };
+      
+      socket.onerror = (error) => {
+        console.error('WebSocket错误:', error);
+        showSystemMessage('连接出现错误，正在尝试重连...');
+      };
+      
+      socket.onclose = () => {
+        showSystemMessage('连接已断开，正在重连...');
+        setTimeout(connectToWebSocket, 3000);
+      };
+    }
+    
+    // 加入房间
+    function joinRoom() {
+      const roomId = roomIdInput.value.trim();
+      if (!roomId) return showNotification('请输入房间号');
+      
+      currentRoomId = roomId;
+      currentRoomIdElement.textContent = roomId;
+      
+      // 更新URL
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', roomId);
+      window.history.pushState({}, '', url);
+      
+      // 切换页面
+      loginPage.classList.add('opacity-0');
+      setTimeout(() => {
+        loginPage.classList.add('hidden');
+        chatPage.classList.remove('hidden');
+        messageInput.focus();
+        showSystemMessage(`已加入房间 ${roomId}`);
+      }, 500);
+    }
+    
+    // 发送消息
+    function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text && !pendingFiles.length) return;
+      
+      // 发送文本消息
+      if (text) {
+        const message = {
+          roomId: currentRoomId,
+          sender: userId,
+          type: 'text',
+          content: text,
+          timestamp: new Date().toISOString()
+        };
+        
+        socket.send(JSON.stringify(message));
+        renderMessage(message, 'outgoing');
+        messageInput.value = '';
+      }
+      
+      // 发送文件
+      pendingFiles.forEach(file => sendFile(file));
+      clearFilePreview();
+      pendingFiles = [];
+      
+      scrollToBottom();
+    }
+    
+    // 处理文件选择
+    function handleFileSelect(e) {
+      pendingFiles = [...pendingFiles, ...Array.from(e.target.files)];
+      showFilePreview(pendingFiles);
+      fileUpload.value = '';
+    }
+    
+    // 发送文件
+    function sendFile(file) {
+      const reader = new FileReader();
+      const transferId = 'file_' + Date.now();
+      
+      // 显示上传进度
+      const progressElement = showFileTransfer(file, '上传中');
+      
+      reader.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const progress = (e.loaded / e.total) * 100;
+          progressElement.style.setProperty('--progress', `${progress}%`);
+          progressElement.nextElementSibling.textContent = `${Math.round(progress)}%`;
+        }
+      };
+      
+      reader.onload = () => {
+        const message = {
+          roomId: currentRoomId,
+          sender: userId,
+          type: file.type.startsWith('image/') ? 'image' : 'file',
+          content: reader.result,
+          fileName: file.name,
+          fileSize: file.size,
+          timestamp: new Date().toISOString()
+        };
+        
+        socket.send(JSON.stringify(message));
+        renderMessage(message, 'outgoing');
+        
+        // 更新进度为完成
+        progressElement.style.setProperty('--progress', '100%');
+        progressElement.nextElementSibling.textContent = '100%';
+      };
+      
+      reader.readAsDataURL(file);
+    }
+    
+    // 开始视频通话
+    function startVideoCall() {
+      navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        .then(stream => {
+          localStream = stream;
+          localVideo.srcObject = stream;
+          
+          // 创建PeerConnection
+          createPeerConnection();
+          
+          // 显示视频模态框
+          videoModal.classList.remove('hidden');
+          videoModal.classList.add('flex');
+          
+          // 创建并发送offer
+          peerConnection.createOffer()
+            .then(offer => peerConnection.setLocalDescription(offer))
+            .then(() => {
+              socket.send(JSON.stringify({
+                roomId: currentRoomId,
+                sender: userId,
+                type: 'video_offer',
+                sdp: peerConnection.localDescription
+              }));
+            });
+        })
+        .catch(err => {
+          console.error('获取媒体设备失败:', err);
+          showNotification('无法访问摄像头/麦克风，请检查权限');
+        });
+    }
+    
+    // 其他核心功能实现（简化版）
+    function createPeerConnection() {
+      const config = {
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      };
+      
+      peerConnection = new RTCPeerConnection(config);
+      
+      // 添加本地流
+      if (localStream) {
+        localStream.getTracks().forEach(track => {
+          peerConnection.addTrack(track, localStream);
+        });
+      }
+      
+      // 处理远程流
+      peerConnection.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+        remoteUserStatus.textContent = '对方已加入';
+      };
+      
+      // 处理ICE候选
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.send(JSON.stringify({
+            roomId: currentRoomId,
+            sender: userId,
+            type: 'ice_candidate',
+            candidate: event.candidate
+          }));
+        }
+      };
+    }
+    
+    function handleVideoOffer(data) {
+      // 显示通话请求
+      if (confirm('收到视频通话请求，是否接受？')) {
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+          .then(stream => {
+            localStream = stream;
+            localVideo.srcObject = stream;
+            
+            createPeerConnection();
+            peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp))
+              .then(() => peerConnection.createAnswer())
+              .then(answer => peerConnection.setLocalDescription(answer))
+              .then(() => {
+                socket.send(JSON.stringify({
+                  roomId: currentRoomId,
+                  sender: userId,
+                  type: 'video_answer',
+                  sdp: peerConnection.localDescription,
+                  target: data.sender
+                }));
+                
+                // 显示视频模态框
+                videoModal.classList.remove('hidden');
+                videoModal.classList.add('flex');
+              });
+          });
+      }
+    }
+    
+    // 工具函数（渲染消息、显示通知等）
+    function renderMessage(message, direction) {
+      const div = document.createElement('div');
+      div.className = direction === 'incoming' ? 'flex flex-col items-start' : 'flex flex-col items-end';
+      
+      let content = '';
+      if (message.type === 'text') {
+        content = `
+          <div class="${direction === 'incoming' ? 'bg-gray-800 message-bubble-in' : 'bg-primary/80 message-bubble-out'} rounded-lg p-3 max-w-xs md:max-w-md">
+            <p>${escapeHtml(message.content)}</p>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">${formatTime(message.timestamp)}</div>
+        `;
+      } else if (message.type === 'image') {
+        content = `
+          <div class="${direction === 'incoming' ? 'bg-gray-800 message-bubble-in' : 'bg-primary/80 message-bubble-out'} rounded-lg p-3 max-w-xs md:max-w-md">
+            <img src="${message.content}" class="rounded max-h-64 cursor-pointer" onclick="window.open('${message.content}', '_blank')">
+            <p class="text-xs mt-1">${message.fileName}</p>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">${formatTime(message.timestamp)}</div>
+        `;
+      } else if (message.type === 'file') {
+        content = `
+          <div class="${direction === 'incoming' ? 'bg-gray-800 message-bubble-in' : 'bg-primary/80 message-bubble-out'} rounded-lg p-3 max-w-xs md:max-w-md">
+            <div class="flex items-center">
+              <i class="fa fa-file-o text-xl mr-3"></i>
+              <div>
+                <p>${message.fileName}</p>
+                <p class="text-xs text-gray-400">${formatSize(message.fileSize)}</p>
+              </div>
+              <button onclick="downloadFile('${message.content}', '${message.fileName}')" class="ml-auto text-primary">
+                <i class="fa fa-download"></i>
+              </button>
+            </div>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">${formatTime(message.timestamp)}</div>
+        `;
+      }
+      
+      div.innerHTML = content;
+      messagesContainer.appendChild(div);
+    }
+    
+    // 复制房间链接
+    function copyRoomLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', currentRoomId);
+      navigator.clipboard.writeText(url.toString())
+        .then(() => showNotification('房间链接已复制'))
+        .catch(() => showNotification('复制失败，请手动复制地址栏链接'));
+    }
+    
+    // 辅助函数
+    function showNotification(text) {
+      const notification = document.createElement('div');
+      notification.className = 'fixed top-4 right-4 bg-primary text-white px-4 py-2 rounded shadow-lg z-50';
+      notification.textContent = text;
+      document.body.appendChild(notification);
+      setTimeout(() => notification.remove(), 3000);
+    }
+    
+    function showSystemMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-center my-2';
+      div.innerHTML = `<span class="bg-gray-800/50 text-gray-400 text-sm px-3 py-1 rounded-full">${text}</span>`;
+      messagesContainer.appendChild(div);
+      scrollToBottom();
+    }
+    
+    function scrollToBottom() {
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+    
+    function formatTime(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleTimeString();
+    }
+    
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+    
+    function escapeHtml(unsafe) {
+      return unsafe.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+    
+    window.downloadFile = (dataUrl, fileName) => {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+    
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
